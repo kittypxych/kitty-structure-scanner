@@ -9,7 +9,7 @@ using namespace kitty;
 
 namespace {
 
-const char* kVersion = "v3.0.0";
+const char* kVersion = "v3.1.0";
 
 FindingList g_list;
 ui::FindingsView g_view;
@@ -78,6 +78,10 @@ DWORD WINAPI scanThread(void*) {
     C.javaHome.clear();
     C.gameDir.clear();
     C.attachListener = false;
+    C.agentAtStart = C.lateAgent = C.bootAppend = false;
+    C.agentJars.clear();
+    C.classPath.clear();
+    C.openJars.clear();
     C.setStatus("Opening the game", 0.02f);
 
     std::string err;
@@ -88,6 +92,8 @@ DWORD WINAPI scanThread(void*) {
         if (!C.cancel) reportMemory();
         if (!C.cancel) scanLaunch();
         if (!C.cancel) scanJars();
+        if (!C.cancel) scanClasses();
+        if (!C.cancel) scanOpeners();
         if (!C.cancel) scanStrings();
         DWORD code = 0;
         if (GetExitCodeProcess(C.h, &code) && code != STILL_ACTIVE)

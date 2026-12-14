@@ -212,6 +212,11 @@ bool functionStart(const native::Module& m, uint64_t a) {
     return false;
 }
 
+
+std::vector<std::string> mid;   // threads that start in the middle of a function
+
+} // namespace
+
 bool callBefore(uint64_t ret) {
     uint8_t b[8]{};
     if (native::readMemory(C.h, ret - 8, b, 8) != 8) return false;
@@ -222,9 +227,6 @@ bool callBefore(uint64_t ret) {
            (b[1] == 0xFF && (b[2] & 0x38) == 0x10);          // call [reg+index+disp32]
 }
 
-std::vector<std::string> mid;   // threads that start in the middle of a function
-
-} // namespace
 
 void scanMemory() {
     C.setStatus("Mapping the game's memory", 0.08f);
@@ -263,7 +265,9 @@ void scanThreads() {
         r.tid = th.tid;
         r.created = th.created;
         uint64_t teb = 0;
-        if (!queryThread(th.tid, r.start, r.name, &teb)) {
+        bool okq = queryThread(th.tid, r.start, r.name, &teb);
+        r.teb = teb;
+        if (!okq) {
             r.kind = "unreadable";
             r.where = "Windows did not allow reading this thread";
             C.threads.push_back(r);

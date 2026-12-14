@@ -483,6 +483,28 @@ std::vector<HandleInfo> fileHandles(DWORD pid, DWORD timeoutMs) {
     return out;
 }
 
+std::vector<Opener> openers(DWORD pid) {
+    std::vector<Opener> out;
+    HANDLE mine = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!mine) return out;
+    auto buf = querySystem(64 /*SystemExtendedHandleInformation*/, 4 << 20);
+    if (buf.size() >= 16) {
+        ULONG_PTR count = *(ULONG_PTR*)buf.data();
+        auto* e = (const HandleEntryEx*)(buf.data() + 2 * sizeof(ULONG_PTR));
+        count = std::min<ULONG_PTR>(count, (buf.size() - 2 * sizeof(ULONG_PTR)) / sizeof(HandleEntryEx));
+        DWORD self = GetCurrentProcessId();
+        PVOID obj = nullptr;
+        for (ULONG_PTR i = 0; i < count && !obj; i++)
+            if (e[i].UniqueProcessId == self && e[i].HandleValue == (ULONG_PTR)mine) obj = e[i].Object;
+        // Without the kernel address (no admin) there is nothing to match on.
+        for (ULONG_PTR i = 0; obj && i < count; i++)
+            if (e[i].Object == obj && e[i].UniqueProcessId != self && e[i].UniqueProcessId != pid)
+                out.push_back({ (DWORD)e[i].UniqueProcessId, e[i].GrantedAccess });
+    }
+    CloseHandle(mine);
+    return out;
+}
+
 std::string win32Error(DWORD code) {
     wchar_t* msg = nullptr;
     FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0, (LPWSTR)&msg, 0, nullptr);

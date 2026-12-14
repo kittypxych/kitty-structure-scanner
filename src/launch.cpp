@@ -161,7 +161,7 @@ std::string resolve(const std::string& p, const std::vector<std::string>& bases)
     for (auto& b : bases) {
         if (b.empty()) continue;
         std::string full = b + (b.back() == '\\' ? "" : "\\") + p;
-        if (fileExists(wide(full))) return full;
+        if (fileExists(wide(full)) || dirExists(wide(full))) return full;
     }
     return "";
 }
@@ -450,6 +450,13 @@ void scanLaunch() {
     };
     std::string instrument = loaded(L"instrument.dll"), jdwpDll = loaded(L"jdwp.dll"), attachDll = loaded(L"attach.dll");
     bool agentAtStart = !agents.empty() || envAgent;
+    // for the class check: what the game was allowed to load
+    C.agentAtStart = agentAtStart || !agentPaths.empty() || !agentLibs.empty();
+    C.lateAgent = !instrument.empty() && !agentAtStart;
+    C.bootAppend = !bootCp.empty();
+    for (auto& a : agents) { std::string r = resolve(norm(a), bases); C.agentJars.push_back(r.empty() ? norm(a) : r); }
+    for (auto& cp : classPath)
+        for (auto& x : split(cp, ';')) { std::string r = resolve(norm(x), bases); if (!trim(x).empty()) C.classPath.push_back(r.empty() ? norm(x) : r); }
     // Java on Windows starts its Attach Listener with the game; one created later means a program connected afterwards.
     Time attachAt = 0;
     for (auto& t : C.threads) if (t.name == "Attach Listener") attachAt = t.created;

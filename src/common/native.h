@@ -85,6 +85,9 @@ bool secureBootEnabled(bool& on);
 
 // File handles held by a process (needs admin + debug privilege). Bounded by a timeout.
 std::vector<HandleInfo> fileHandles(DWORD pid, DWORD timeoutMs = 4000);
+// Other processes holding a handle to this process, with the access they were granted. Needs admin.
+struct Opener { DWORD pid = 0; uint32_t access = 0; };
+std::vector<Opener> openers(DWORD pid);
 
 std::string win32Error(DWORD code);
 

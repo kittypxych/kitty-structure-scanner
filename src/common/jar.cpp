@@ -3,6 +3,7 @@
 
 #include <miniz.h>
 #include <cstdio>
+#include <unordered_set>
 
 namespace kitty {
 
@@ -12,6 +13,8 @@ struct ZipFile {
     mz_zip_archive zip{};
     FILE* f = nullptr;
     bool open = false;
+    ZipFile() = default;
+    explicit ZipFile(const std::string& mem) { open = mz_zip_reader_init_mem(&zip, mem.data(), mem.size(), 0) != 0; }
     explicit ZipFile(const std::wstring& path) {
         f = _wfopen(path.c_str(), L"rb");
         if (!f) return;
@@ -151,6 +154,15 @@ bool camelHas(const std::string& ident, const char* word) {
     return false;
 }
 
+} // namespace
+
+const char* cheatWordIn(const std::string& ident) {
+    for (auto* w : kCheatWords) if (camelHas(ident, w)) return w;
+    return nullptr;
+}
+
+namespace {
+
 void readModMeta(const std::string& name, const std::string& text, JarInfo& j) {
     auto jsonStr = [&](const char* key) -> std::string {
         Rx rx((std::string("\"") + key + R"x("\s*:\s*"([^"]{1,120})")x").c_str());
@@ -185,10 +197,46 @@ bool zipLooksLikeJar(const std::wstring& path) {
     return false;
 }
 
+static void analyzeZip(ZipFile& z, JarInfo& j, int maxClasses, size_t maxBytes, int depth);
+
 JarInfo analyzeJar(const std::wstring& path, int maxClasses, size_t maxBytes) {
     JarInfo j;
     ZipFile z(path);
     if (!z.open) { j.error = "not a readable zip / jar"; return j; }
+    analyzeZip(z, j, maxClasses, maxBytes, 0);
+    return j;
+}
+
+static void listZip(ZipFile& z, std::unordered_set<std::string>& out, int depth) {
+    mz_uint n = mz_zip_reader_get_num_files(&z.zip);
+    for (mz_uint i = 0; i < n; i++) {
+        std::string e = entryName(&z.zip, i);
+        if (iends(e, ".class")) {
+            e.resize(e.size() - 6);
+            if (e.rfind("META-INF/versions/", 0) == 0) {   // multi-release jar: META-INF/versions/17/a/B.class
+                size_t s = e.find('/', 18);
+                if (s != std::string::npos) e = e.substr(s + 1);
+            }
+            out.insert(std::move(e));
+        } else if (depth < 3 && iends(e, ".jar")) {
+            mz_zip_archive_file_stat st{};
+            std::string inner;
+            if (mz_zip_reader_file_stat(&z.zip, i, &st) && st.m_uncomp_size < (128u << 20) && extract(&z.zip, i, inner, 128u << 20)) {
+                ZipFile nz(inner);
+                if (nz.open) listZip(nz, out, depth + 1);
+            }
+        }
+    }
+}
+
+bool listJarClasses(const std::wstring& path, std::unordered_set<std::string>& out) {
+    ZipFile z(path);
+    if (!z.open) return false;
+    listZip(z, out, 0);
+    return true;
+}
+
+static void analyzeZip(ZipFile& z, JarInfo& j, int maxClasses, size_t maxBytes, int depth) {
     j.ok = true;
     mz_uint n = mz_zip_reader_get_num_files(&z.zip);
     j.entries = (int)n;
@@ -286,7 +334,27 @@ JarInfo analyzeJar(const std::wstring& path, int maxClasses, size_t maxBytes) {
         }
         if (execRuntime && execName && !j.refs.count(ref::Exec)) j.refs[ref::Exec] = e;
     }
-    return j;
+
+    // Jars inside the jar (Fabric / Forge jar-in-jar). The loader runs their classes too, so a cheat can sit in one.
+    for (auto& nj : j.nestedJars) {
+        if (depth >= 2 || budget < (1u << 20)) break;
+        int idx = mz_zip_reader_locate_file(&z.zip, nj.c_str(), nullptr, 0);
+        mz_zip_archive_file_stat st{};
+        std::string inner;
+        if (idx < 0 || !mz_zip_reader_file_stat(&z.zip, idx, &st) || st.m_uncomp_size > std::min<size_t>(budget, 128u << 20)) continue;
+        if (!extract(&z.zip, idx, inner, 128u << 20)) continue;
+        budget -= inner.size();
+        ZipFile nz(inner);
+        if (!nz.open) continue;
+        JarInfo n;
+        analyzeZip(nz, n, maxClasses, budget, depth + 1);
+        std::string where = " in nested " + fileName(nj);
+        for (auto& w : n.cheatWords) j.cheatWords.push_back(w + where);
+        for (auto& p : n.hiddenPe) j.hiddenPe.push_back(p + where);
+        for (auto& [k, v] : n.refs) if (!j.refs.count(k)) j.refs[k] = v + where;
+        for (auto& u : n.urls) if (j.urls.size() < 40) j.urls.push_back(u);
+        j.nativeMethods += n.nativeMethods;
+    }
 }
 
 } // namespace kitty

@@ -60,6 +60,7 @@ void scanJars() {
         std::string pl = lower(p);
         bool jar = iends(pl, ".jar"), dll = iends(pl, ".dll") || iends(pl, ".exe");
         if ((!jar && !dll) || !seen.insert(pl).second) continue;
+        if (jar) C.openJars.push_back(p);
 
         if (deletedPath(p) || !fileExists(h.path)) {
             bool inMods = !modsLower.empty() && pl.rfind(modsLower, 0) == 0;

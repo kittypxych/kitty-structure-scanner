@@ -1,6 +1,7 @@
 // Reads jars without running them: entry list, manifest, mod metadata, and what the classes reference.
 #pragma once
 #include "kitty.h"
+#include <unordered_set>
 
 namespace kitty {
 
@@ -29,6 +30,10 @@ struct JarInfo {
 bool zipLooksLikeJar(const std::wstring& path);
 // maxClasses / maxBytes bound the work on huge modpacks.
 JarInfo analyzeJar(const std::wstring& path, int maxClasses = 20000, size_t maxBytes = 512u << 20);
+// Adds the internal name (a/b/C) of every class in the jar and in jars nested inside it.
+// The cheat module word in a class name ("KillAura" -> "killaura"), or nullptr.
+const char* cheatWordIn(const std::string& ident);
+bool listJarClasses(const std::wstring& path, std::unordered_set<std::string>& out);
 
 // Reference names used in JarInfo::refs.
 namespace ref {

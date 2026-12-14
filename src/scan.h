@@ -30,6 +30,7 @@ struct ThreadRow {
     std::string kind;       // module, hidden-image, private, mapped, free, loadlibrary, unknown, transient, unreadable
     std::string where;      // module name or what the memory is
     Time created = 0;
+    uint64_t teb = 0;
     V v = V::None;
 };
 
@@ -74,6 +75,9 @@ struct Ctx {
     std::string javaHome;   // lower case, ends with '\'
     std::string gameDir;
     bool attachListener = false;
+    // filled by scanLaunch / scanJars for the class check
+    bool agentAtStart = false, lateAgent = false, bootAppend = false;
+    std::vector<std::string> agentJars, classPath, openJars;
 
     std::atomic<bool> cancel{ false };
     std::mutex statusMutex;
@@ -96,6 +100,8 @@ std::string sizeText(uint64_t b);
 // Signature, size, dates and SHA-256 of a file, as detail lines.
 void fileFacts(Finding& f, const std::string& path);
 std::string placeName(const std::string& path);
+// True if the bytes before a return address are a call instruction.
+bool callBefore(uint64_t ret);
 
 // The scan steps, in order.
 bool openTarget(std::string& error);   // scan.cpp
@@ -106,6 +112,8 @@ void scanModules();                     // modules.cpp: every DLL + in-memory co
 void scanLaunch();                      // launch.cpp: command line, Java's own record, agents
 void scanJars();                        // jars.cpp: jars the game has open, mods folder
 void scanStrings();                     // jars.cpp: known cheat client names in the game's memory
+void scanClasses();                     // classes.cpp: every loaded Java class, read through the JVM's own tables
+void scanOpeners();                     // classes.cpp: other programs with access to the game's memory
 void closeTarget();
 
 } // namespace ss

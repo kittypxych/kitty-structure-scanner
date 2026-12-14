@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.0
+
+- better detections
+
 ## 3.0.0
 
 Rewritten from scratch in C++.
