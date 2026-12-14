@@ -1,0 +1,31 @@
+#include <winver.h>
+
+1 ICON "kitty.ico"
+1 24 "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 3,0,0,0
+PRODUCTVERSION 3,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "pxych"
+            VALUE "FileDescription", "Kitty Structure Scanner"
+            VALUE "FileVersion", "3.0.0"
+            VALUE "InternalName", "KittyStructureScanner"
+            VALUE "LegalCopyright", "Copyright (c) 2026 pxych. MIT License."
+            VALUE "OriginalFilename", "KittyStructureScanner.exe"
+            VALUE "ProductName", "Kitty Structure Scanner"
+            VALUE "ProductVersion", "3.0.0"
+            VALUE "Comments", "Open source: https://github.com/kittypxych"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

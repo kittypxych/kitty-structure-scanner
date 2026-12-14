@@ -1,0 +1,111 @@
+// Structure scanner: shared state for one scan of one Java process.
+#pragma once
+#include "common/kitty.h"
+#include "common/native.h"
+
+namespace ss {
+
+using namespace kitty;
+
+// How strong a finding is. Mapped onto Sev: Strong = Critical, Suspicious = Suspicious, Check = Review.
+enum class V { None, Check, Suspicious, Strong };
+
+struct Target {
+    DWORD pid = 0;
+    std::wstring name, image, jvmDll;
+    std::string cmd;
+    Time started = 0;
+    bool wow64 = false;
+    bool minecraft = false;
+    std::string label;      // "Lunar Client", "Fabric", "Java program" ...
+    std::string version;    // from --version
+};
+// Every running process that has jvm.dll loaded. Minecraft first, newest first.
+std::vector<Target> findJvms();
+
+struct ThreadRow {
+    DWORD tid = 0;
+    uint64_t start = 0;
+    std::string name;       // thread description, if Java set one
+    std::string kind;       // module, hidden-image, private, mapped, free, loadlibrary, unknown, transient, unreadable
+    std::string where;      // module name or what the memory is
+    Time created = 0;
+    V v = V::None;
+};
+
+struct ModuleRow {
+    std::string name, path, place, sign, note;
+    V v = V::None;
+    int threads = 0;
+};
+
+// An executable allocation that belongs to no file.
+struct ExecBlock {
+    uint64_t base = 0, size = 0, execBytes = 0;
+    uint32_t type = 0;      // MEM_PRIVATE / MEM_MAPPED
+    std::string what;       // "Java JIT code cache", "libffi closures", "Detours hook trampolines", "" = unknown
+    bool known = false;     // legit owner identified
+    bool pe = false;        // has a PE header or clear PE leftovers
+    std::string peDetail;
+    size_t nonZero = 0;     // non-zero bytes in the first MB (empty blocks don't matter)
+    std::vector<std::string> strings;   // interesting strings found inside
+    std::vector<std::string> refs;      // threads / stacks / hooks that point here
+    int threadStarts = 0, stackRefs = 0, hookRefs = 0;
+};
+
+// A DLL mapped into the game that is missing from Windows' list of loaded DLLs.
+struct HiddenImage {
+    uint64_t base = 0, size = 0;
+    std::string path, prot;
+    std::vector<std::string> refs;
+    int threadStarts = 0, stackRefs = 0, hookRefs = 0;
+};
+
+struct Ctx {
+    Target t;
+    FindingList* out = nullptr;
+    HANDLE h = nullptr;
+    std::vector<native::Module> mods;
+    std::vector<native::Region> regs;
+    std::vector<ExecBlock> blocks;
+    std::vector<HiddenImage> hidden;
+    std::vector<ThreadRow> threads;
+    std::vector<ModuleRow> modRows;
+    std::string javaHome;   // lower case, ends with '\'
+    std::string gameDir;
+    bool attachListener = false;
+
+    std::atomic<bool> cancel{ false };
+    std::mutex statusMutex;
+    std::string status;
+    std::atomic<float> progress{ 0 };
+    void setStatus(const std::string& s, float p);
+
+    ExecBlock* blockAt(uint64_t a);
+    HiddenImage* hiddenAt(uint64_t a);
+    bool inJit(uint64_t a) const;
+};
+extern Ctx C;
+
+Finding mk(const char* area, V v, int score, const std::string& title, const std::string& why);
+void put(Finding f);
+V verdictOf(const Finding& f);
+std::string verdictLabel(const Finding& f);
+std::string addr(uint64_t a);
+std::string sizeText(uint64_t b);
+// Signature, size, dates and SHA-256 of a file, as detail lines.
+void fileFacts(Finding& f, const std::string& path);
+std::string placeName(const std::string& path);
+
+// The scan steps, in order.
+bool openTarget(std::string& error);   // scan.cpp
+void scanMemory();                      // memory.cpp: hidden DLLs, manual maps, fileless code
+void scanThreads();                     // memory.cpp: thread starts, stacks
+void reportMemory();                    // memory.cpp: findings for the above, after hooks are known
+void scanModules();                     // modules.cpp: every DLL + in-memory code changes (hooks)
+void scanLaunch();                      // launch.cpp: command line, Java's own record, agents
+void scanJars();                        // jars.cpp: jars the game has open, mods folder
+void scanStrings();                     // jars.cpp: known cheat client names in the game's memory
+void closeTarget();
+
+} // namespace ss
