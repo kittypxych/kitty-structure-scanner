@@ -17,6 +17,8 @@ std::string jarSummary(const JarInfo& j) {
     return s;
 }
 
+} // namespace
+
 // Adds what is inside a jar. Returns how bad the content looks on its own.
 V jarContent(Finding& f, const JarInfo& j) {
     V v = V::None;
@@ -42,6 +44,8 @@ V jarContent(Finding& f, const JarInfo& j) {
                    j.shortNamedClasses, j.classes));
     return v;
 }
+
+namespace {
 
 const char* kRecaf = "Open the jar in Recaf or Luyten (on your PC, never run it) and look at the class names and the main / Premain class. "
                      "Search its SHA-256 on virustotal.com.";

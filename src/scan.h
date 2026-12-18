@@ -3,6 +3,8 @@
 #include "common/kitty.h"
 #include "common/native.h"
 
+namespace kitty { struct JarInfo; }
+
 namespace ss {
 
 using namespace kitty;
@@ -70,6 +72,19 @@ struct StringRow {
     V v = V::None;
 };
 
+// A program / script / jar the PC scan found a trace of (Programs tab).
+struct ExecRow {
+    std::string name, path, seen, place, disk, note;
+    V v = V::None;
+};
+
+// A PCI / USB / HID device Windows has seen (Devices tab).
+struct DeviceRow {
+    std::string bus, id, name, kind, note;
+    bool present = false;
+    V v = V::None;
+};
+
 struct Ctx {
     Target t;
     FindingList* out = nullptr;
@@ -87,6 +102,9 @@ struct Ctx {
     // filled by scanLaunch / scanJars for the class check
     bool agentAtStart = false, lateAgent = false, bootAppend = false;
     std::vector<std::string> agentJars, classPath, openJars;
+    // filled by scanPc (separate from the game scan, kept until the next PC scan)
+    std::vector<ExecRow> execRows;      // worst first
+    std::vector<DeviceRow> devices;     // worst first
 
     std::atomic<bool> cancel{ false };
     std::mutex statusMutex;
@@ -124,5 +142,12 @@ void scanStrings();                     // jars.cpp: known cheat client names in
 void scanClasses();                     // classes.cpp: every loaded Java class, read through the JVM's own tables
 void scanOpeners();                     // classes.cpp: other programs with access to the game's memory
 void closeTarget();
+
+// Adds what is inside a jar to a finding. Returns how bad the content looks on its own (jars.cpp).
+V jarContent(Finding& f, const JarInfo& j);
+// The whole PC instead of the game: program traces in Windows services' memory, DMA / input hardware,
+// macros and clickers, jars outside the game (pc.cpp).
+void scanPc();
+int pcSelfTest();   // pc.cpp: failures, 0 = all passed
 
 } // namespace ss

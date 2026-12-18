@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.0
+
+- updated detections
+
 ## 3.3.0
 
 - better detections
