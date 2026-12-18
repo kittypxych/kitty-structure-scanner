@@ -247,6 +247,7 @@ void scanLaunch() {
         Time vm = ms * 10000 + 116444736000000000LL;
         if (std::llabs(vm - C.t.started) > 3 * kMinute) perf.clear(), perfSource.clear();
     }
+    for (auto& [k, v] : perf) v = hideSecrets(v);   // sun.rt.javaCommand repeats the game args, token included
     std::string vmArgs = perf.count("java.rt.vmArgs") ? perf["java.rt.vmArgs"] : "";
 
     // ---- the game's environment (what this process really got, not only what the registry says)

@@ -9,7 +9,7 @@ using namespace kitty;
 
 namespace {
 
-const char* kVersion = "v3.2.0";
+const char* kVersion = "v3.3.0";
 
 FindingList g_list;
 ui::FindingsView g_view;

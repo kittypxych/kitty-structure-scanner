@@ -150,7 +150,7 @@ std::vector<Target> findJvms() {
         t.name = p.name;
         t.image = native::imagePath(p.pid);
         t.jvmDll = jvm;
-        t.cmd = u8(native::commandLine(p.pid));
+        t.cmd = hideSecrets(u8(native::commandLine(p.pid)));
         t.started = p.created;
         t.wow64 = wow;
         t.minecraft = isMinecraft(t.cmd, u8(t.image));

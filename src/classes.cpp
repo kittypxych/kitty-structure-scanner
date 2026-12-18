@@ -75,6 +75,35 @@ std::string loaderText(const jvm::Loader& l) {
     return t.empty() ? "unknown loader" : t;
 }
 
+// Class loaders Java really has. A loader that does define classes from memory and is named like Java but is not one of
+// these is a renamed cheat loader, or Java itself was modified to carry one.
+bool realJdkLoader(const std::string& t) {
+    static const std::set<std::string> s = {
+        "java/lang/ClassLoader", "java/security/SecureClassLoader", "java/net/URLClassLoader",
+        "jdk/internal/loader/BuiltinClassLoader", "jdk/internal/loader/ClassLoaders$AppClassLoader",
+        "jdk/internal/loader/ClassLoaders$PlatformClassLoader", "jdk/internal/loader/Loader",
+        "jdk/internal/reflect/DelegatingClassLoader", "sun/reflect/DelegatingClassLoader", "sun/reflect/misc/MethodUtil",
+        "sun/misc/Launcher$AppClassLoader", "sun/misc/Launcher$ExtClassLoader",
+        "com/sun/tools/javac/launcher/Main$MemoryClassLoader", "com/sun/tools/javac/launcher/MemoryClassLoader",   // java File.java
+        "jdk/jshell/execution/DefaultLoaderDelegate$RemoteClassLoader",
+        "jdk/nashorn/internal/runtime/ScriptLoader", "jdk/nashorn/internal/runtime/StructureLoader",
+        "jdk/nashorn/internal/runtime/linker/JavaAdapterClassLoader",
+    };
+    return s.count(t) > 0;
+}
+
+// "IMPLEMENTOR_VERSION, JAVA_VERSION_DATE" from Java's release file, and whether that date is after today.
+std::string javaRelease(bool& future) {
+    future = false;
+    std::string text;
+    if (!readFile(wide(C.javaHome + "release"), text, 64 << 10)) return "";
+    static const Rx impl(R"x(IMPLEMENTOR_VERSION="([^"]*)")x"), rt(R"x(JAVA_RUNTIME_VERSION="([^"]*)")x"), date(R"x(JAVA_VERSION_DATE="(\d{4}-\d\d-\d\d)")x");
+    std::string who = impl.group(text, 1), ver = rt.group(text, 1), d = date.group(text, 1);
+    // early-access builds carry their planned release date, so only a final build dated in the future is fake
+    if (!d.empty() && ver.find("-ea") == std::string::npos) future = d > timeText(now()).substr(0, 10);
+    return (who.empty() ? ver : who) + (d.empty() ? "" : ", dated " + d);
+}
+
 // Closed clients that may load their own code from encrypted files; classes with no jar are less telling there.
 bool closedClient() {
     return C.t.label == "Lunar Client" || C.t.label == "Badlion Client" || C.t.label == "Feather Client" || C.t.label == "Salwyrr";
@@ -228,7 +257,7 @@ void scanClasses() {
     };
 
     // ---- walk every loader
-    struct Group { std::string loader; std::vector<std::string> names; };
+    struct Group { std::string loader, type; std::vector<std::string> names; };
     std::map<std::string, Group> fromMemory;   // loader text -> classes with no file
     std::vector<std::string> bootOutsiders, redefined, oddHidden, cheatNamed;
     std::map<std::string, int> loaderCount;
@@ -252,6 +281,9 @@ void scanClasses() {
             static const Rx mixinAnon(R"(^(.+)\$Anonymous\$[0-9a-f]{32}$)");
             if (mixinRef.match(n)) continue;
             if (std::string outer = mixinAnon.group(n, 1); !outer.empty() && !onDisk(outer).empty()) continue;
+            // Sodium builds its vertex serializers at run time, next to the factory class that makes them
+            static const Rx sodium(R"(^(.+/sodium/client/render/vertex/serializers/generated)/VertexSerializer\$Impl\$[\w$]{1,80}$)");
+            if (std::string pkg = sodium.group(n, 1); !pkg.empty() && !onDisk(pkg + "/VertexSerializerFactory").empty()) continue;
             if (const char* w = cheatWordIn(simpleName(n)); w && cheatNamed.size() < 200) {
                 std::string src = onDisk(n);
                 cheatNamed.push_back(n + "   (" + w + ", " + (src.empty() ? "no file" : src.back() == '\\' ? src : fileName(src)) + ")");
@@ -266,6 +298,7 @@ void scanClasses() {
             unbacked++;
             auto& g = fromMemory[loaderText(l)];
             g.loader = loaderText(l);
+            g.type = l.type;
             g.names.push_back(n);
         }
     }
@@ -299,12 +332,17 @@ void scanClasses() {
             }
         bool obfuscated = shortNames * 2 >= unbacked && unbacked >= 5;
         bool closed = closedClient();
+        std::vector<std::string> fakeJava, insideJava;   // loaders named like Java's own that aren't
+        for (auto& [k, g] : fromMemory)
+            if (jdkPackage(g.type) && !realJdkLoader(g.type)) (jdk.count(g.type) ? insideJava : fakeJava).push_back(g.loader);
         // one or two classes alone could be a library quirk; with JVMTI rights or rewritten classes next to them it's an injection pattern
         bool backedUp = (jvmtiOn && !explained) || !redefined.empty() || filelessCode();
         V v = (unbacked >= 3 || backedUp) && !closed ? V::Strong : V::Suspicious;
         if (closed && unbacked < 20) v = V::Check;
+        if (!fakeJava.empty() || !insideJava.empty()) v = V::Strong;
         Finding f = mk("Classes", v, v == V::Strong ? 5 : 4,
-                       fmt("%zu Java class%s loaded from memory, not from any file", unbacked, unbacked == 1 ? " was" : "es were"),
+                       !insideJava.empty() ? fmt("Java itself was modified: it loads %zu hidden class%s from memory", unbacked, unbacked == 1 ? "" : "es")
+                                           : fmt("%zu Java class%s loaded from memory, not from any file", unbacked, unbacked == 1 ? " was" : "es were"),
                        "Every class in a normal game comes from a jar on disk: the game jar, a library, a mod or Java itself. These classes "
                        "exist in the game but in none of the jars the game uses, its mods folder or Java's own files. Code that defines "
                        "classes from bytes in memory (JNI DefineClass, defineClass from a byte array) is how injected clients get their "
@@ -312,6 +350,18 @@ void scanClasses() {
         if (closed) f.note(C.t.label + " is a closed client that may load some of its own code from encrypted files. Compare with a clean "
                            "install of the same client before treating this as proof.");
         if (obfuscated) f.note(fmt("%zu of these %zu classes have 1-3 letter names (obfuscated), which hides what they do.", shortNames, unbacked));
+        if (!insideJava.empty()) {
+            bool future = false;
+            std::string rel = javaRelease(future);
+            f.note("The class loader " + join(insideJava, ", ") + " is inside this Java's own files (lib\\modules), but no real Java has "
+                   "it. Someone rebuilt the Java the game runs on so it loads a client from memory. SS tools trust Java's own files, which "
+                   "is the point of the trick. A clean Java from Adoptium, Azul, Microsoft or the launcher doesn't have this.");
+            f.field("Modified Java", C.javaHome + (rel.empty() ? "" : "  (" + rel + ")"));
+            if (future) f.note("This Java claims a release date after today, so it is not an official download.");
+        }
+        if (!fakeJava.empty())
+            f.note("The class loader " + join(fakeJava, ", ") + " is named like part of Java, but Java has no such loader. Cheat loaders "
+                   "use Java-looking names so a staff member reading the class list skips past them.");
         f.field("Classes checked", fmt("%zu loaded classes in game loaders, compared with %zu jars", checked, sources.size()));
         for (auto& [k, g] : fromMemory) f.field("Loader", fmt("%s: %zu", k.c_str(), g.names.size()));
         int i = 0;
@@ -319,7 +369,7 @@ void scanClasses() {
         i = 0;
         for (auto& [k, g] : fromMemory)
             for (auto& n : g.names) { if (i >= 40) break; f.field(fmt("Class %d", ++i), n); }
-        if (unbacked > 40) f.field("Classes", fmt("... and %zu more (all in the text report)", unbacked - 40));
+        if (unbacked > 40) f.field("Classes", fmt("... and %zu more", unbacked - 40));
         f.verify = "From a JDK on the same PC: jcmd " + std::to_string(C.t.pid) + " VM.class_hierarchy -s  (or System Informer > javaw.exe > "
                    "Memory > Strings, filter for a class name above). Then search the game's jars and mods for the same name: it isn't in any. "
                    "Java's own debugger (jhsdb clhsdb --pid " + std::to_string(C.t.pid) + ", command 'classes') lists them too.";

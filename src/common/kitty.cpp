@@ -112,6 +112,13 @@ std::string shorten(const std::string& s, size_t max) {
     return r;
 }
 
+std::string hideSecrets(const std::string& s) {
+    // Launchers pass the player's live session token on the command line; reports get shared, so it must never reach one.
+    static const std::regex re(R"~(((?:--(?:accessToken|session|clientId|xuid)(?:\s+|=))|-D[\w.-]*(?:token|session)=)(?!--)("[^"]*"|[^\s"]+))~",
+                               std::regex::ECMAScript | std::regex::icase | std::regex::optimize);
+    return std::regex_replace(s, re, "$1<hidden>");
+}
+
 std::string fileName(const std::string& path) {
     size_t p = path.find_last_of("\\/");
     return p == std::string::npos ? path : path.substr(p + 1);

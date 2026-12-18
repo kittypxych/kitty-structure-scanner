@@ -40,6 +40,8 @@ std::vector<std::string> split(const std::string& s, char sep);
 std::string join(const std::vector<std::string>& v, const std::string& sep);
 // Collapses whitespace and cuts to max chars, adding "..." if cut.
 std::string shorten(const std::string& s, size_t max);
+// Replaces session-token values (--accessToken, --session, --clientId, --xuid, -D...token=) with <hidden>.
+std::string hideSecrets(const std::string& s);
 std::string fileName(const std::string& path);
 std::string hex(uint64_t v);
 

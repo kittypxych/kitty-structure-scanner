@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.0
+
+- better detections
+
 ## 3.2.0
 
 - new Strings tab: the game's memory is searched for 119 cheat strings (client names like Vape, Novoline, Raven B+, module names like KillAura, AutoClicker, TriggerBot, and ClickGUI / self-destruct / injector text), as UTF-8 and UTF-16

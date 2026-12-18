@@ -24,7 +24,11 @@ V jarContent(Finding& f, const JarInfo& j) {
     if (!j.cheatWords.empty()) {
         std::vector<std::string> w(j.cheatWords.begin(), j.cheatWords.begin() + std::min<size_t>(8, j.cheatWords.size()));
         f.field("Cheat module names", join(w, "\n"));
-        v = V::Suspicious;
+        // one word that only shows up as text can be a legit feature ("Auto clicker" upgrade in a minigame); a class named
+        // like a module, or several module words, is a cheat's module list
+        bool onlyText = j.cheatWords.size() == 1 && j.cheatWords[0].find(" (string ") != std::string::npos;
+        v = onlyText ? V::Check : V::Suspicious;
+        if (onlyText) f.note("Only one cheat word, and only as text, not as a class. Real clients have many modules; check what the text belongs to.");
     }
     if (!j.hiddenPe.empty()) {
         f.field("Programs hidden inside", join(j.hiddenPe, "\n"));
@@ -113,7 +117,7 @@ void scanJars() {
                    "The game has this jar open, so its code is loaded or can be loaded. Launchers keep their jars in their own folders, "
                    "not in the " + std::string(placeText(k)) + ".");
         } else if (content != V::None) {
-            f = mk("Files", V::Suspicious, 4, "Jar the game uses has cheat module names: " + fileName(p),
+            f = mk("Files", content, content == V::Suspicious ? 4 : 3, "Jar the game uses has cheat module names: " + fileName(p),
                    "The game has this jar open and it contains class names or strings used by cheat modules. A name alone isn't proof; "
                    "open it and see what those classes do.");
         } else {
@@ -150,7 +154,7 @@ void scanJars() {
         bool disabled = iends(p, ".disabled");
         Finding f;
         if (content != V::None)
-            f = mk("Mods", disabled ? V::Check : V::Suspicious, disabled ? 3 : 4, "Mod has cheat module names: " + u8(fd.cFileName),
+            f = mk("Mods", disabled ? V::Check : content, !disabled && content == V::Suspicious ? 4 : 3, "Mod has cheat module names: " + u8(fd.cFileName),
                    "This jar in the mods folder contains class names or strings that cheat modules use. A name alone isn't proof; open it "
                    "and look at what those classes do." +
                        std::string(disabled ? " It is renamed to .disabled, so the game didn't load it this time; it is still on the PC." : ""));
