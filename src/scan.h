@@ -62,6 +62,14 @@ struct HiddenImage {
     int threadStarts = 0, stackRefs = 0, hookRefs = 0;
 };
 
+// A cheat string found in the game's memory (Strings tab).
+struct StringRow {
+    std::string text, what, sample, where;
+    int count = 0;
+    uint64_t first = 0;
+    V v = V::None;
+};
+
 struct Ctx {
     Target t;
     FindingList* out = nullptr;
@@ -72,6 +80,7 @@ struct Ctx {
     std::vector<HiddenImage> hidden;
     std::vector<ThreadRow> threads;
     std::vector<ModuleRow> modRows;
+    std::vector<StringRow> strings;   // worst first
     std::string javaHome;   // lower case, ends with '\'
     std::string gameDir;
     bool attachListener = false;

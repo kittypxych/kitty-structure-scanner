@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.0
+
+- new Strings tab: the game's memory is searched for 119 cheat strings (client names like Vape, Novoline, Raven B+, module names like KillAura, AutoClicker, TriggerBot, and ClickGUI / self-destruct / injector text), as UTF-8 and UTF-16
+- whole-word matching, so "Scaffolding" or a player called "ClosetTriggerBot" doesn't count
+- strings found only in the Java heap are capped at CHECK, since they can be chat or a server name
+- one summary finding lists the hits, so they are in the exported report too
+
 ## 3.1.0
 
 - better detections

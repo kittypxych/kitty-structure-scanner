@@ -184,6 +184,84 @@ struct Needle {
     std::string text;
     const char* client;
     V v;
+    std::string show;    // the text as shown in the Strings tab
+    bool str = false;    // from kCheatStrings: goes to the Strings tab only, not to a client finding
+    bool wide = false;   // UTF-16LE copy
+};
+
+// Loose cheat strings for the Strings tab: client names, module names, loader / injector text.
+// Case-sensitive, searched as UTF-8 and UTF-16, and skipped when a lower-case letter follows
+// ("Scaffolding" is not "ScaffoldWalk"). Check = legit mods or plain words use it too.
+const struct { const char* text; const char* what; V v; } kCheatStrings[] = {
+    // clients
+    { "LiquidBounce", "cheat client", V::Suspicious }, { "Wurst Client", "cheat client", V::Suspicious },
+    { "Meteor Client", "cheat client", V::Suspicious }, { "meteorclient", "cheat client", V::Suspicious },
+    { "Aristois", "cheat client", V::Suspicious }, { "RusherHack", "cheat client", V::Suspicious },
+    { "ThunderHack", "cheat client", V::Suspicious }, { "FDPClient", "cheat client", V::Suspicious },
+    { "Novoline", "cheat client", V::Suspicious }, { "novoline", "cheat client", V::Suspicious },
+
+    { "vape.gg", "cheat client", V::Suspicious }, { "Vape V4", "cheat client", V::Suspicious },
+    { "Vape Lite", "cheat client", V::Suspicious }, { "VapeLite", "cheat client", V::Suspicious },
+    { "Raven B+", "cheat client", V::Suspicious }, { "RavenB+", "cheat client", V::Suspicious },
+    { "Raven XD", "cheat client", V::Suspicious },
+    { "Drip Lite", "cheat client", V::Suspicious },
+    { "Doomsday Client", "cheat client", V::Suspicious }, { "intent.store", "cheat client", V::Suspicious },
+    { "Rise Client", "cheat client", V::Suspicious }, { "SigmaClient", "cheat client", V::Suspicious },
+    { "Sigma Client", "cheat client", V::Suspicious }, { "Akrien", "cheat client", V::Suspicious },
+    { "Future Client", "cheat client", V::Suspicious }, { "Impact Client", "cheat client", V::Suspicious },
+    { "KAMI Blue", "cheat client", V::Suspicious }, { "SalHack", "cheat client", V::Suspicious },
+    { "3arthh4ck", "cheat client", V::Suspicious },
+    { "Pyro Client", "cheat client", V::Suspicious },
+    { "Inertia Client", "cheat client", V::Suspicious },
+    // modules
+    { "KillAura", "cheat module", V::Suspicious }, { "Killaura", "cheat module", V::Suspicious },
+    { "killaura", "cheat module", V::Suspicious }, { "AimAssist", "cheat module", V::Suspicious },
+    { "aimassist", "cheat module", V::Suspicious }, { "AimBot", "cheat module", V::Suspicious },
+    { "Aimbot", "cheat module", V::Suspicious }, { "AutoClicker", "cheat module", V::Suspicious },
+    { "Autoclicker", "cheat module", V::Suspicious }, { "autoclicker", "cheat module", V::Suspicious },
+    { "TriggerBot", "cheat module", V::Suspicious }, { "Triggerbot", "cheat module", V::Suspicious },
+    { "triggerbot", "cheat module", V::Suspicious }, { "AntiKnockback", "cheat module", V::Suspicious },
+    { "AntiKB", "cheat module", V::Suspicious }, { "ScaffoldWalk", "cheat module", V::Suspicious },
+    { "NoFall", "cheat module", V::Suspicious }, { "AutoTotem", "cheat module", V::Suspicious },
+    { "CrystalAura", "cheat module", V::Suspicious }, { "AnchorAura", "cheat module", V::Suspicious },
+    { "AutoCrystal", "cheat module", V::Suspicious }, { "AutoAnchor", "cheat module", V::Suspicious },
+    { "KeepSprint", "cheat module", V::Suspicious },
+    { "JitterClick", "cheat module", V::Suspicious }, { "ButterflyClick", "cheat module", V::Suspicious },
+    { "ChestStealer", "cheat module", V::Suspicious }, { "BackTrack", "cheat module", V::Suspicious },
+    { "FastPlace", "cheat module", V::Suspicious }, { "FastBreak", "cheat module", V::Suspicious },
+    { "NoSlowdown", "cheat module", V::Suspicious }, { "NoSlow", "cheat module", V::Suspicious },
+    { "AntiBot", "cheat module", V::Suspicious }, { "BedNuker", "cheat module", V::Suspicious },
+    { "BedFucker", "cheat module", V::Suspicious }, { "Nuker", "cheat module", V::Check },
+    { "AutoArmor", "cheat module", V::Check }, { "AutoPot", "cheat module", V::Suspicious },
+    { "AutoSoup", "cheat module", V::Suspicious }, { "AutoGapple", "cheat module", V::Suspicious },
+    { "SafeWalk", "cheat module", V::Suspicious }, { "LongJump", "cheat module", V::Suspicious },
+    { "HighJump", "cheat module", V::Suspicious }, { "InvManager", "cheat module", V::Suspicious },
+    { "ClickTP", "cheat module", V::Suspicious }, { "AirJump", "cheat module", V::Suspicious },
+    { "AntiVoid", "cheat module", V::Suspicious },
+    { "PlayerESP", "cheat module", V::Suspicious }, { "ChestESP", "cheat module", V::Suspicious },
+    { "StorageESP", "cheat module", V::Suspicious }, { "ItemESP", "cheat module", V::Suspicious },
+    { "Tracers", "cheat module", V::Check },
+    { "Freecam", "cheat module", V::Check },
+    { "ReachHack", "cheat module", V::Suspicious }, { "VelocityHack", "cheat module", V::Suspicious },
+    { "SpeedHack", "cheat module", V::Suspicious }, { "TimerHack", "cheat module", V::Suspicious },
+    { "FlyHack", "cheat module", V::Suspicious }, { "HoleFiller", "cheat module", V::Suspicious },
+    { "AutoTrap", "cheat module", V::Suspicious }, { "AutoWeb", "cheat module", V::Suspicious },
+    { "ElytraFly", "cheat module", V::Check }, { "LegitAura", "cheat module", V::Suspicious },
+    { "SilentAura", "cheat module", V::Suspicious }, { "MultiAura", "cheat module", V::Suspicious },
+    { "TPAura", "cheat module", V::Suspicious }, { "InfiniteAura", "cheat module", V::Suspicious },
+    { "ClickAura", "cheat module", V::Suspicious }, { "AutoBlock", "cheat module", V::Check },
+    { "AutoRod", "cheat module", V::Suspicious }, { "MoreKB", "cheat module", V::Suspicious },
+    { "SuperKnockback", "cheat module", V::Suspicious }, { "HitBoxExpand", "cheat module", V::Suspicious },
+    { "Disabler", "anticheat disabler", V::Check },
+    // GUI, loaders, injectors
+    { "ClickGUI", "cheat menu", V::Suspicious }, { "ClickGui", "cheat menu", V::Suspicious },
+    { "clickgui", "cheat menu", V::Suspicious }, { "ModuleManager", "cheat module list", V::Check },
+    { "SelfDestruct", "self-destruct", V::Suspicious }, { "Self Destruct", "self-destruct", V::Suspicious },
+    { "selfdestruct", "self-destruct", V::Suspicious }, { "GhostClient", "ghost client", V::Suspicious },
+    { "Ghost Client", "ghost client", V::Suspicious }, { "ReflectiveLoader", "DLL injection", V::Suspicious },
+    { "ManualMap", "DLL injection", V::Suspicious }, { "Successfully injected", "injector text", V::Suspicious },
+    { "successfully injected", "injector text", V::Suspicious }, { "Injected!", "injector text", V::Suspicious },
+    { "Cheat Engine", "memory editor", V::Check },
 };
 
 // Package paths of public cheat clients as they sit in Java's class metadata (UTF-8, '/' separated).
@@ -231,10 +309,16 @@ void scanStrings() {
     C.setStatus("Searching game memory for cheat client names", 0.88f);
     std::vector<Needle> needles;
     for (auto& c : kClients) {
-        needles.push_back({ c.pkg, c.client, c.v });
+        needles.push_back({ c.pkg, c.client, c.v, c.pkg });
         std::string dotted = c.pkg;
         std::replace(dotted.begin(), dotted.end(), '/', '.');   // java.lang.Class names in the heap use dots
-        needles.push_back({ dotted, c.client, c.v });
+        needles.push_back({ dotted, c.client, c.v, c.pkg });
+    }
+    for (auto& c : kCheatStrings) {
+        needles.push_back({ c.text, c.what, c.v, c.text, true, false });
+        std::string w;
+        for (const char* p = c.text; *p; p++) w += *p, w += '\0';
+        needles.push_back({ w, c.what, c.v, c.text, true, true });
     }
     // One pass over memory: a 64K-bit filter on the first 4 bytes of every needle, exact compare on a hit.
     std::vector<uint64_t> bits(1024);
@@ -263,6 +347,8 @@ void scanStrings() {
 
     std::map<std::string, Hit> hits;   // client -> hit
     std::map<std::string, V> hitV;
+    std::map<std::string, Hit> strHits;   // shown text -> hit, for the Strings tab
+    std::map<std::string, const Needle*> strNeedle;
     const size_t chunk = 4 << 20;
     std::vector<uint8_t> buf(chunk + maxLen);
     uint64_t total = 0, budget = 3ull << 30;
@@ -279,12 +365,37 @@ void scanStrings() {
             total += got;
             const uint8_t* d = buf.data();
             size_t end = got - 3;
+            // printable text around a hit, so staff see the class path or sentence it sits in
+            auto context = [&](size_t i, size_t len, bool wide) {
+                size_t step = wide ? 2 : 1;
+                auto ok = [&](size_t p) { return d[p] >= 0x20 && d[p] < 0x7F && (!wide || d[p + 1] == 0); };
+                size_t a = i, b = i + len;
+                while (a >= step && i - a < 60 * step && ok(a - step)) a -= step;
+                while (b + step <= got && b - i < len + 60 * step && ok(b)) b += step;
+                std::string s;
+                for (size_t p = a; p < b; p += step) s += (char)d[p];
+                return s;
+            };
             for (size_t i = 0; i < end; i++) {
                 uint32_t k = key4(d + i);
                 if (!(bits[k >> 6] & (1ull << (k & 63)))) continue;
                 for (int n : byKey[k]) {
                     auto& nd = needles[n];
                     if (i + nd.text.size() > got || memcmp(d + i, nd.text.data(), nd.text.size())) continue;
+                    size_t e = i + nd.text.size();
+                    if (nd.str) {
+                        // whole word only: no letter after ("Scaffolding", "WTapTeacher"), no letter or digit before
+                        // ("ClosetTriggerBot" player names). Java's own string / symbol headers put a 0 byte before the text.
+                        size_t step = nd.wide ? 2 : 1;
+                        auto letter = [&](size_t p, bool digit) {
+                            return (!nd.wide || (p + 1 < got && d[p + 1] == 0)) && (digit ? isalnum(d[p]) : isalpha(d[p]));
+                        };
+                        if ((e < got && letter(e, false)) || (i >= step && letter(i - step, true))) continue;
+                    }
+                    Hit& sh = strHits[nd.show];
+                    if (!sh.count++) { sh.first = r->base + off + i; sh.sample = context(i, nd.text.size(), nd.wide); strNeedle[nd.show] = &nd; }
+                    (heap ? sh.heap : sh.native) = true;
+                    if (nd.str) continue;
                     Hit& h = hits[nd.client];
                     if (!h.count++) {
                         h.first = r->base + off + i;
@@ -326,7 +437,35 @@ void scanStrings() {
                    "filter for '" + shorten(h.sample, 40) + "'.";
         put(std::move(f));
     }
-    Finding s = mk("Memory", V::None, 1, fmt("Searched %s of game memory for %zu cheat client names", sizeText(total).c_str(), std::size(kClients)),
+    // ---- Strings tab: every needle that hit, worst first
+    for (auto& [text, h] : strHits) {
+        const Needle* nd = strNeedle[text];
+        V v = nd->v;
+        if (!h.native && v == V::Suspicious) v = V::Check;   // heap only: could be chat, a server name, a sign
+        C.strings.push_back({ text, nd->client, h.sample,
+                              h.native && h.heap ? "class data + Java heap" : h.native ? "class data / native" : "Java heap only",
+                              h.count, h.first, v });
+    }
+    std::sort(C.strings.begin(), C.strings.end(), [](auto& a, auto& b) { return a.v != b.v ? a.v > b.v : a.count > b.count; });
+    if (!C.strings.empty()) {
+        V worst = C.strings.front().v;
+        Finding f = mk("Memory", worst, worst == V::Suspicious ? 4 : 2,
+                       fmt("%zu cheat string%s in game memory (see the Strings tab)", C.strings.size(), C.strings.size() == 1 ? "" : "s"),
+                       "Client names, module names (KillAura, AutoClicker ...) and injector text were found in the game's memory. Found in "
+                       "class data means a loaded class carries the text; found only in the Java heap can also be chat, a sign or a "
+                       "server name. One string is a lead, not proof: several from the same client, outside the heap, is a strong lead.");
+        for (size_t i = 0; i < C.strings.size() && i < 30; i++) {
+            auto& r = C.strings[i];
+            f.field(r.text, fmt("%s, %s, %dx  -  ", r.what.c_str(), r.where.c_str(), r.count) + shorten(r.sample, 80));
+        }
+        if (C.strings.size() > 30) f.field("More", fmt("... and %zu more in the Strings tab", C.strings.size() - 30));
+        f.verify = "System Informer > javaw.exe > Properties > Memory > Strings (minimum length 5, tick Private, Mapped and Unicode), "
+                   "then filter for the string. Screenshot it with the surrounding text.";
+        put(std::move(f));
+    }
+
+    Finding s = mk("Memory", V::None, 1, fmt("Searched %s of game memory for %zu cheat client names and %zu cheat strings", sizeText(total).c_str(),
+                                             std::size(kClients), std::size(kCheatStrings)),
                    "Looks for public cheat clients that don't hide their class names. Paid and ghost clients rename everything, so "
                    "nothing found here clears anyone.");
     if (cut) s.note("Stopped early (time or size limit). The Java heap is searched last.");

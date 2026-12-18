@@ -4,8 +4,8 @@
 1 24 "app.manifest"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 3,1,0,0
-PRODUCTVERSION 3,1,0,0
+FILEVERSION 3,2,0,0
+PRODUCTVERSION 3,2,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -15,12 +15,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "pxych"
             VALUE "FileDescription", "Kitty Structure Scanner"
-            VALUE "FileVersion", "3.1.0"
+            VALUE "FileVersion", "3.2.0"
             VALUE "InternalName", "KittyStructureScanner"
             VALUE "LegalCopyright", "Copyright (c) 2026 pxych. MIT License."
             VALUE "OriginalFilename", "KittyStructureScanner.exe"
             VALUE "ProductName", "Kitty Structure Scanner"
-            VALUE "ProductVersion", "3.1.0"
+            VALUE "ProductVersion", "3.2.0"
             VALUE "Comments", "Open source: https://github.com/kittypxych"
         END
     END

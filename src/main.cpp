@@ -9,7 +9,7 @@ using namespace kitty;
 
 namespace {
 
-const char* kVersion = "v3.1.0";
+const char* kVersion = "v3.2.0";
 
 FindingList g_list;
 ui::FindingsView g_view;
@@ -73,6 +73,7 @@ DWORD WINAPI scanThread(void*) {
     C.hidden.clear();
     C.threads.clear();
     C.modRows.clear();
+    C.strings.clear();
     C.mods.clear();
     C.regs.clear();
     C.javaHome.clear();
@@ -275,6 +276,36 @@ void threadTable(ImVec2 size) {
     ImGui::EndTable();
 }
 
+void stringTable(ImVec2 size) {
+    auto& rows = ss::C.strings;
+    if (rows.empty()) {
+        ui::wrapped("No cheat strings found in the game's memory. Renamed or obfuscated clients won't show here, so this clears no one.", ui::col::Dim);
+        return;
+    }
+    ImGuiTableFlags fl = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable |
+                         ImGuiTableFlags_SizingStretchProp;
+    if (!ImGui::BeginTable("strings", 6, fl, size)) return;
+    ImGui::TableSetupScrollFreeze(0, 1);
+    ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 96 * ui::dpi());
+    ImGui::TableSetupColumn("String", 0, 1.2f);
+    ImGui::TableSetupColumn("What", 0, 0.9f);
+    ImGui::TableSetupColumn("Where", 0, 1.0f);
+    ImGui::TableSetupColumn("Times", ImGuiTableColumnFlags_WidthFixed, 60 * ui::dpi());
+    ImGui::TableSetupColumn("Found in", 0, 2.6f);
+    ImGui::TableHeadersRow();
+    for (auto& r : rows) {   // already worst first
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn(); verdictCell(r.v);
+        ImGui::TableNextColumn(); ImGui::TextUnformatted(r.text.c_str()); ui::tooltip(("First at " + ss::addr(r.first)).c_str());
+        ImGui::TableNextColumn(); ImGui::TextUnformatted(r.what.c_str());
+        ImGui::TableNextColumn(); ImGui::TextUnformatted(r.where.c_str());
+        ImGui::TableNextColumn(); ImGui::Text("%d", r.count);
+        ImGui::TableNextColumn(); ImGui::PushFont(ui::font(ui::Font::Mono)); ImGui::TextUnformatted(r.sample.c_str()); ImGui::PopFont();
+        ui::tooltip(r.sample.c_str());
+    }
+    ImGui::EndTable();
+}
+
 void frame() {
     float s = ui::dpi();
     bool running = g_running;
@@ -329,12 +360,13 @@ void frame() {
 
     // ---- tabs (tables only once the scan is done: the scan thread fills them)
     if (g_done && !running && g_error.empty()) {
-        const char* tabs[] = { "Findings", "DLLs", "Threads" };
-        for (int i = 0; i < 3; i++) {
+        const char* tabs[] = { "Findings", "DLLs", "Threads", "Strings" };
+        for (int i = 0; i < 4; i++) {
             if (i) ImGui::SameLine();
             std::string l = tabs[i];
             if (i == 1) l += fmt(" (%zu)", ss::C.modRows.size());
             if (i == 2) l += fmt(" (%zu)", ss::C.threads.size());
+            if (i == 3) l += fmt(" (%zu)", ss::C.strings.size());
             if (ui::button(l.c_str(), ImVec2(140 * s, 0), g_tab == i)) g_tab = i;
         }
         ImGui::Spacing();
@@ -345,6 +377,7 @@ void frame() {
     ImVec2 avail = ImGui::GetContentRegionAvail();
     if (g_tab == 1) dllTable(avail);
     else if (g_tab == 2) threadTable(avail);
+    else if (g_tab == 3) stringTable(avail);
     else g_view.draw(g_list, avail);
     helpPopup();
 }

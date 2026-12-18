@@ -20,7 +20,7 @@ Windows 10 or 11, 64-bit. One exe, nothing to install.
 
 1. Leave the game running. Don't let the player close it.
 2. Pick the game in the list (it finds Java processes itself) and press **Scan**. About 20 seconds.
-3. Read the Findings tab from the top. The DLLs and Threads tabs show everything it saw, worst first.
+3. Read the Findings tab from the top. The DLLs and Threads tabs show everything it saw, worst first. The Strings tab lists every cheat string found in the game's memory, with the text around it.
 
 | Label | What it means |
 |---|---|
